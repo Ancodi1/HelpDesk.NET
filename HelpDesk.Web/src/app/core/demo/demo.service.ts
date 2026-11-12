@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom, timeout } from 'rxjs';
+import { firstValueFrom, retry, throwError, timer, timeout, TimeoutError } from 'rxjs';
 
 export interface DemoAccount {
   role: 'User' | 'Technician';
@@ -18,7 +18,15 @@ export class DemoService {
   async load(): Promise<void> {
     try {
       const value: unknown = await firstValueFrom(
-        this.http.get('/api/demo', { redirect: 'error' }).pipe(timeout(5000)),
+        this.http.get('/api/demo', { redirect: 'error' }).pipe(
+          timeout(5000),
+          retry({ count: 2, delay: (error: unknown, attempt) =>
+            error instanceof TimeoutError || (error instanceof HttpErrorResponse &&
+              [0, 502, 503, 504].includes(error.status))
+              ? timer(attempt * 500)
+              : throwError(() => error),
+          }),
+        ),
       );
       if (!value || typeof value !== 'object' || !('enabled' in value)) throw new Error();
       if (value.enabled === false) {

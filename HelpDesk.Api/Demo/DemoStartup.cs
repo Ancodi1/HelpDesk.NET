@@ -13,6 +13,11 @@ public sealed class DemoStartup(IServiceProvider services, IOptions<DemoSettings
         var settings = options.Value;
         settings.Validate();
         if (!settings.Enabled) return;
+        await DemoStartupRetry.RunAsync(() => VerifyAsync(settings, cancellation), cancellation);
+    }
+
+    private async Task VerifyAsync(DemoSettings settings, CancellationToken cancellation)
+    {
         await using var connection = await new DemoTarget(settings.ConnectionString, settings.InstanceId).OpenVerifiedAsync(cancellation);
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HelpDeskDbContext>();

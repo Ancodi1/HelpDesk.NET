@@ -126,3 +126,78 @@ respaldos privados se restauran únicamente en un clúster Docker nuevo y se des
 al terminar la comprobación. Recuperar servicio/tráfico, revisar datos y grants,
 TLS/proxy, secretos y cualquier publicación siguen siendo operaciones manuales.
 El reset de contenido HelpDesk.Demo es distinto de restaurar un backup PostgreSQL.
+
+## Render Free + Neon: preparación del 12 de noviembre de 2026
+
+Un único Web Service Docker, contexto raíz y Dockerfile existente. PORT=8080 y
+ASPNETCORE_HTTP_PORTS=8080 (este último ya está en la imagen); PORT por sí solo no
+configura Kestrel. No sobrescribir el ENTRYPOINT. Render termina TLS y redirige HTTP
+público: https://render.com/docs/web-services .
+
+Health Check Path: **/api/health/live**, independiente de PostgreSQL. /api/health/ready
+conserva sus cuatro consultas y presupuesto total de tres segundos para diagnóstico.
+Liveness no certifica disponibilidad de Neon. Render limita sus sondas a cinco segundos;
+consultar continuamente readiness también puede mantener Neon activo:
+https://render.com/docs/health-checks .
+
+Variables de runtime obligatorias:
+
+- ASPNETCORE_ENVIRONMENT=Production (incluida en la imagen).
+- PORT=8080; ASPNETCORE_HTTP_PORTS=8080.
+- AllowedHosts: hostname exacto onrender.com y dominios propios, separados por punto
+  y coma, sin esquema/ruta/comodines. Incluir el dominio usado por las sondas de Render.
+- Demo__Enabled=true, Demo__ConnectionString, Demo__InstanceId,
+  Demo__UserPassword, Demo__TechnicianPassword. Conexión Npgsql privada directa a
+  helpdesk_demo_db como helpdesk_demo_user con SSL Mode=VerifyFull. UUID y contraseñas
+  públicas deben coincidir con los datos ya preparados. No volver a inicializarlos.
+- Jwt__Issuer, Jwt__Audience y Jwt__SigningKeyBase64, exclusivos del entorno público;
+  clave aleatoria de al menos 32 bytes en Base64, estable entre reinicios.
+- ReverseProxy__KnownProxies__0 y siguientes: únicamente IPs de proxies inmediatos
+  verificadas. No son las IPs de salida de Render ni las del DNS público.
+
+No suministrar DefaultConnection, contraseña Admin, credenciales de propietario o
+variables HELPDESK_DEMO_* al contenedor público. Usar variables privadas de runtime,
+no build args ni archivos del frontend. /run/secrets, si se usa, prevalece sobre env.
+No activar ASPNETCORE_FORWARDEDHEADERS_ENABLED.
+
+### Bloqueo de proxy pendiente de infraestructura
+
+No existe aquí una lista verificada de proxies de Render. No se inventan redes ni se
+confía en cualquier emisor. Se conserva un salto, simetría de X-Forwarded-For/Proto y
+KnownProxies explícitos. En Production login/registro responden 503 antes de consumir
+cuota si el peer de transporte no es un proxy configurado, no se reconoce HTTPS,
+falta configuración o la dirección resultante sigue
+siendo un proxy configurado. Las sondas permanecen disponibles. No habilitar tráfico
+público de login hasta validar la topología: una IP configurada no demuestra que el
+último valor de X-Forwarded-For sea realmente el visitante.
+
+Después de crear el servicio, mediante diagnóstico privado y mínimo (sin cuerpos,
+Authorization, cookies ni configuración sensible), verificar peer de transporte,
+longitudes/orden de cabeceras, reemplazo de valores suministrados por clientes y número
+de saltos. Confirmar con Render estabilidad de las direcciones/redes confiables. Si la
+topología no encaja con IPs exactas/un salto/simetría, requiere una adaptación revisada;
+no desactivar las restricciones. No hay endpoint público de diagnóstico añadido.
+
+Comprobar dos clientes distintos: HTTPS reconocido, IP final de cada cliente, HSTS,
+cuotas de login independientes, 429 al agotar diez intentos/minuto por IP y cabeceras
+falsificadas sin efecto. Repetir tras redeploy. Las cuotas de cuentas demo se comparten
+por diseño; las de proceso se reinician al reiniciar. JWT Bearer en memoria, sin cookies
+ni CORS necesarios para Angular/API de mismo origen; no se cambian estas políticas.
+
+### Fallos transitorios y despertar
+
+El arranque demo hace hasta tres intentos de lecturas completas, con esperas de uno y
+dos segundos cancelables. Cada intento dispone un contexto/conexión nuevos y repite
+las verificaciones. Npgsql clasifica errores de red transitorios; errores PostgreSQL
+solo se reintentan para estados de conexión/disponibilidad de lista explícita. No se
+reintentan credenciales, permisos, esquema, UUID/marca ni usuarios incorrectos. Al agotar
+intentos se falla sin diagnóstico sensible. Los timeouts de conexión/comando siguen
+siendo independientes: tres intentos no equivalen a tres segundos de arranque.
+
+Angular reintenta únicamente GET /api/demo hasta dos veces, con pausas de 500/1000 ms,
+para red, timeout y HTTP 502/503/504. Cada petición tiene cinco segundos; máximo teórico
+aproximado 16,5 segundos más planificación. Respuestas inválidas y otros estados no se
+reintentan. Al fallar conserva aviso y elimina cuentas cargadas. Ningún POST se reenvía.
+
+Pendiente comprobar despliegue real, despertar Render/Neon, presupuesto de conexiones,
+health checks y login real. No se ejecutan migraciones, seeds o restores al arrancar.

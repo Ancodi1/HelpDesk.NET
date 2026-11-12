@@ -1,6 +1,46 @@
 # Progreso — HelpDesk.NET
 
-Última actualización: 2026-11-07.
+Última actualización: 2026-11-12.
+
+## Preparación Render/Neon — 12 de noviembre de 2026
+
+Revisados y completados los cambios locales de despliegue: confianza de proxy por IP
+exacta, un salto y simetría, sin confianza global ni IPs de Render supuestas. Se registra
+el peer antes de procesar forwarded headers. En Production login/registro devuelven 503
+si no hay peer confiable, HTTPS o IP final distinta del proxy; no consumen una cuota
+compartida por el proxy. Se conservan diez intentos/minuto por IP y el resto de políticas.
+Las pruebas simulan transporte/cabeceras y JSON inválido, sin consultar PostgreSQL.
+
+DemoStartup conserva todas las guardas y reintenta lecturas transitorias hasta tres
+intentos, con esperas cancelables de 1/2 segundos y recursos nuevos. Credenciales,
+permisos, esquema, marca/UUID y cuentas incorrectos no se reintentan. No hay migración,
+inicialización, restauración o escritura automática añadida. Angular limita sus
+reintentos a GET /api/demo, dos reintentos con pausas 500/1000 ms y timeout por intento.
+
+Health Check Path documentado para Render: /api/health/live, independiente de Neon.
+Readiness conserva tres segundos y sus comprobaciones existentes. Dockerfile,
+arquitectura de contenedor único, JWT, permisos, usuarios y credenciales sin cambios.
+Variables y comprobaciones privadas pendientes en DEPLOYMENT.md; decisión 056 en
+ARCHITECTURE.md. Sin conexión a PostgreSQL local/Neon, commit, push ni despliegue.
+
+Validación de esta preparación:
+
+- Angular: 431 pruebas superadas en 38 archivos; build production correcto.
+- .NET: build correcto, cero errores/advertencias con SDK 10.0.115 desde /tmp,
+  DOTNET_CLI_HOME temporal y sin modificar global.json. SDK fijado 10.0.114 no instalado;
+  pendiente reproducir con ese SDK/imagen de CI. Primer intento con SDK fijado falló;
+  primer intento con SDK disponible falló por escritura restringida en CLI home.
+- VSTest inicialmente abortó por socket de comunicación bloqueado por sandbox;
+  repetición fuera del sandbox con Category!=PostgreSQL y conexión habitual vacía:
+  332 superadas, cero fallidas/omitidas. El primer pase ejecutable tuvo ocho fallos
+  por AllowedHosts configurado tarde en los nuevos hosts de prueba; corregido mediante
+  UseSetting, sin relajar la validación de producción.
+- No se construyó la imagen Docker completa ni se ejecutaron pruebas con DB real.
+
+Bloqueo de publicación: verificar peer, estabilidad de IPs, número de saltos y semántica
+de cabeceras de Render antes de habilitar login público. Confirmar con dos clientes
+cuotas independientes, rechazo de cabeceras falsas, HSTS, despertar y sondas tras
+redeploy. No se presenta la configuración del proxy como validada en infraestructura.
 
 ## Estado vigente — fase 10.7.5.4 refinamiento visual y UX
 

@@ -61,9 +61,12 @@ public sealed class DemoTarget
                 reader.GetBoolean(6) || reader.GetBoolean(7) || reader.GetBoolean(8)) throw Invalid();
             return connection;
         }
-        catch
+        catch (Exception error)
         {
             await connection.DisposeAsync();
+            cancellation.ThrowIfCancellationRequested();
+            if (DemoStartupRetry.IsTransient(error))
+                throw new DemoConnectionUnavailableException();
             throw new InvalidOperationException("No se pudo verificar la base exclusiva de demostración. No se permite continuar.");
         }
     }

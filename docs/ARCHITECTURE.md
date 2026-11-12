@@ -1,6 +1,6 @@
 # Arquitectura — HelpDesk.NET
 
-Última actualización: 2026-11-06.
+Última actualización: 2026-11-12.
 
 ## Estado actual
 
@@ -900,3 +900,21 @@ Brave verifica las vistas con fixtures explícitas en cinco anchuras y las rutas
 con Angular/API locales reales. No equivale a comprobar cuentas autenticadas o permisos
 contra la base habitual. Tests Angular y .NET sin PostgreSQL, builds y diff ejecutados;
 medidas, matriz, archivos e incidencias en PROGRESS.md. Sin commit, push ni despliegue.
+
+
+### 056 — Preparación Render/Neon con confianza explícita y reintentos de lectura
+
+12 de noviembre de 2026. Se mantiene contenedor único y autenticación Bearer, sin
+cookies/CORS nuevos. Production bloquea login/registro con 503 si la configuración de
+proxy no permite reconocer HTTPS y una dirección distinta del proxy conocido. Conserva
+KnownProxies, un salto y simetría, y exige un peer de transporte confiable capturado
+antes de procesar las cabeceras; topología Render pendiente, sin IPs inventadas.
+La configuración no certifica por sí sola la identidad del visitante: requiere validación
+privada y prueba de cuotas por clientes diferentes. Instrucciones en DEPLOYMENT.md.
+
+DemoStartup reintenta hasta tres verificaciones de solo lectura, con recursos nuevos,
+esperas cancelables de 1/2 segundos y clasificación conservadora de fallos de conexión.
+DemoTarget conserva mensajes seguros y transmite únicamente una clasificación transitoria
+sin excepciones internas sensibles. Guardas y fallos de configuración siguen definitivos.
+Angular reintenta solo GET demo ante fallos temporales, no escrituras. Liveness independiente
+y readiness de tres segundos conservadas. No se ejecutan cambios de base de datos.

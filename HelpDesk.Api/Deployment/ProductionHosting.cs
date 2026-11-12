@@ -25,6 +25,15 @@ public static class ProductionHosting
     public static void UseProductionHosting(this WebApplication app)
     {
         var proxies = app.Configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>() ?? [];
+        var trustedProxies = proxies.Select(proxy => IPAddress.Parse(proxy).MapToIPv6()).ToArray();
+        var trustedPeerKey = new object();
+        app.Use(async (context, next) =>
+        {
+            // Capture transport identity before forwarded headers can replace it.
+            context.Items[trustedPeerKey] = context.Connection.RemoteIpAddress is { } peer &&
+                trustedProxies.Contains(peer.MapToIPv6());
+            await next(context);
+        });
         if (proxies.Length > 0)
         {
             var options = new ForwardedHeadersOptions
@@ -54,6 +63,23 @@ public static class ProductionHosting
                     headers["Strict-Transport-Security"] = "max-age=31536000";
                 return Task.CompletedTask;
             });
+            await next(context);
+        });
+        // Fail closed until the trusted proxy has restored HTTPS and a client address.
+        // Keep probes available while the hosting topology is being verified.
+        app.Use(async (context, next) =>
+        {
+            var path = context.Request.Path.Value?.TrimEnd('/');
+            if (app.Environment.IsProduction() &&
+                (string.Equals(path, "/api/auth/login", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(path, "/api/auth/register", StringComparison.OrdinalIgnoreCase)) &&
+                (context.Items[trustedPeerKey] is not true || !context.Request.IsHttps || context.Connection.RemoteIpAddress is null ||
+                 trustedProxies.Contains(context.Connection.RemoteIpAddress.MapToIPv6())))
+            {
+                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                await context.Response.WriteAsJsonAsync(new { error = "Acceso temporalmente no disponible." });
+                return;
+            }
             await next(context);
         });
         // /api is reserved, including when a matching file exists on disk.
