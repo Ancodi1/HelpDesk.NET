@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using HelpDesk.Api.Data;
+using HelpDesk.Api.DTOs;
 using HelpDesk.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -305,6 +306,19 @@ public partial class TicketEndpointsTests(PostgreSqlFixture fixture) : IClassFix
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HelpDeskDbContext>();
         Assert.False(await db.Tickets.AnyAsync(t => t.Id == -1));
+    }
+
+    private static void AssertTicketEqual(Ticket expected, TicketResponseDto actual)
+    {
+        Assert.Equal(expected.Id, actual.Id);
+        Assert.Equal(expected.CreatedByUserId, actual.CreatedByUserId);
+        Assert.Equal(expected.AssignedToUserId, actual.AssignedToUserId);
+        Assert.Equal(expected.Title, actual.Title);
+        Assert.Equal(expected.Description, actual.Description);
+        Assert.Equal(expected.CreatedAt.Ticks / 10, actual.CreatedAt.Ticks / 10);
+        Assert.Equal(expected.Status, actual.Status);
+        Assert.Equal(expected.Priority, actual.Priority);
+        Assert.Equal(expected.Category, actual.Category);
     }
 
     private static void AssertTicketEqual(Ticket expected, Ticket actual)

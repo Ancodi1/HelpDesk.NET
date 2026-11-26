@@ -84,7 +84,7 @@ public static class TicketEndpoints
             .Skip((int)offset).Take(pageSize).ToListAsync();
         var totalPages = (int)((totalCount + (long)pageSize - 1) / pageSize);
 
-        return Results.Ok(new TicketPageDto(items, totalCount, page, pageSize, totalPages));
+        return Results.Ok(new TicketPageDto(items.Select(TicketResponseDto.FromTicket).ToList(), totalCount, page, pageSize, totalPages));
     }).RequireAuthorization();
 
     app.MapGet("/api/tickets/{id}", async (int id, HelpDeskDbContext dbContext, CurrentAccount account) =>
@@ -96,7 +96,7 @@ public static class TicketEndpoints
             return Results.NotFound();
         }
 
-        return Results.Ok(ticket);
+        return Results.Ok(TicketResponseDto.FromTicket(ticket));
     }).RequireAuthorization();
 
     app.MapPost("/api/tickets", async (CreateTicketDto createTicketDto, HelpDeskDbContext dbContext, CurrentAccount account) =>
@@ -139,7 +139,7 @@ public static class TicketEndpoints
             return Results.Conflict(new { error = "El usuario relacionado ya no está disponible. Revisa el ticket y vuelve a intentarlo." });
         }
 
-        return Results.Created($"/api/tickets/{ticket.Id}", ticket);
+        return Results.Created($"/api/tickets/{ticket.Id}", TicketResponseDto.FromTicket(ticket));
     }).RequireAuthorization().RequireRateLimiting("ticket-create");
 
     app.MapPut("/api/tickets/{id}", async (int id, UpdateTicketDto updateTicketDto, HelpDeskDbContext dbContext) =>
@@ -163,7 +163,7 @@ public static class TicketEndpoints
 
         await dbContext.SaveChangesAsync();
 
-        return Results.Ok(ticket);
+        return Results.Ok(TicketResponseDto.FromTicket(ticket));
     }).RequireAuthorization(AccessPolicies.Admin);
 
     app.MapPatch("/api/tickets/{id}/status", async (int id, UpdateTicketStatusDto updateTicketStatusDto, HelpDeskDbContext dbContext, CurrentAccount account) =>
@@ -191,7 +191,7 @@ public static class TicketEndpoints
 
         if (ticket.Status == requestedStatus)
         {
-            return Results.Ok(ticket);
+            return Results.Ok(TicketResponseDto.FromTicket(ticket));
         }
 
         if (!TicketStatusTransitions.IsAllowed(ticket.Status, requestedStatus))
@@ -209,7 +209,7 @@ public static class TicketEndpoints
         await dbContext.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        return Results.Ok(ticket);
+        return Results.Ok(TicketResponseDto.FromTicket(ticket));
     }).RequireAuthorization(AccessPolicies.ChangeStatus);
 
     app.MapPatch("/api/tickets/{id}/priority", async (int id, UpdateTicketPriorityDto updateTicketPriorityDto, HelpDeskDbContext dbContext, CurrentAccount account) =>
@@ -229,7 +229,7 @@ public static class TicketEndpoints
 
         if (ticket.Priority == priority)
         {
-            return Results.Ok(ticket);
+            return Results.Ok(TicketResponseDto.FromTicket(ticket));
         }
 
         await AddActivityAsync(dbContext, account, ticket, "Priority", ticket.Priority.ToString(), priority.ToString());
@@ -237,7 +237,7 @@ public static class TicketEndpoints
         await dbContext.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        return Results.Ok(ticket);
+        return Results.Ok(TicketResponseDto.FromTicket(ticket));
     }).RequireAuthorization(AccessPolicies.Admin);
 
     app.MapPatch("/api/tickets/{id}/category", async (int id, UpdateTicketCategoryDto updateTicketCategoryDto, HelpDeskDbContext dbContext, CurrentAccount account) =>
@@ -257,7 +257,7 @@ public static class TicketEndpoints
 
         if (ticket.Category == category)
         {
-            return Results.Ok(ticket);
+            return Results.Ok(TicketResponseDto.FromTicket(ticket));
         }
 
         await AddActivityAsync(dbContext, account, ticket, "Category", ticket.Category.ToString(), category.ToString());
@@ -265,7 +265,7 @@ public static class TicketEndpoints
         await dbContext.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        return Results.Ok(ticket);
+        return Results.Ok(TicketResponseDto.FromTicket(ticket));
     }).RequireAuthorization(AccessPolicies.Admin);
 
     app.MapPatch("/api/tickets/{id}/assignment", async (int id, UpdateTicketAssignmentDto dto, HelpDeskDbContext dbContext, CurrentAccount account) =>
@@ -304,7 +304,7 @@ public static class TicketEndpoints
                 if (assignee.Role is not (UserRole.Technician or UserRole.Admin))
                     return Results.BadRequest(new { error = "Solo se puede asignar un ticket a Technician o Admin." });
             }
-            if (ticket.AssignedToUserId == dto.AssignedToUserId) return Results.Ok(ticket);
+            if (ticket.AssignedToUserId == dto.AssignedToUserId) return Results.Ok(TicketResponseDto.FromTicket(ticket));
             await AddActivityAsync(dbContext, account, ticket, "AssignedToUserId",
                 ticket.AssignedToUserId?.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 dto.AssignedToUserId?.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -320,7 +320,7 @@ public static class TicketEndpoints
             {
                 return Results.Conflict(new { error = "El usuario relacionado ya no está disponible. Revisa el ticket y vuelve a intentarlo." });
             }
-            return Results.Ok(ticket);
+            return Results.Ok(TicketResponseDto.FromTicket(ticket));
         }
         return Results.Conflict(new { error = "La asignación ha cambiado. Actualiza el ticket antes de continuar." });
     }).RequireAuthorization(AccessPolicies.Admin);

@@ -42,7 +42,7 @@ public static class AuthenticationEndpoints
     }).AllowAnonymous().RequireRateLimiting("register");
 
     app.MapPost("/api/auth/login", async (LoginDto dto, HelpDeskDbContext dbContext,
-        IPasswordHasher<User> passwordHasher, JwtTokenIssuer tokens, HttpResponse response) =>
+        IPasswordHasher<User> passwordHasher, LoginPasswordVerifier verifier, JwtTokenIssuer tokens, HttpResponse response) =>
     {
         response.Headers.CacheControl = "no-store";
         response.Headers.Pragma = "no-cache";
@@ -54,13 +54,7 @@ public static class AuthenticationEndpoints
             return Results.BadRequest(new { error = "El email o la contraseña no son válidos." });
 
         var user = await dbContext.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Email == email);
-        var verified = PasswordVerificationResult.Failed;
-        if (!string.IsNullOrEmpty(user?.PasswordHash))
-        {
-            // Un hash anterior corrupto se trata como credencial inválida, sin revelar su contenido.
-            try { verified = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, dto.Password); }
-            catch (FormatException) { }
-        }
+        var verified = verifier.Verify(user, dto.Password, passwordHasher);
         if (user is null || verified == PasswordVerificationResult.Failed)
             return Results.Json(new { error = "Credenciales incorrectas." }, statusCode: StatusCodes.Status401Unauthorized);
 

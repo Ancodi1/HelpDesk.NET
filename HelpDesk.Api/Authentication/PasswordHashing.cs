@@ -14,6 +14,7 @@ public static class PasswordHashing
             options.IterationCount = 210_000;
         });
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddSingleton<LoginPasswordVerifier>();
         return services;
     }
 }
