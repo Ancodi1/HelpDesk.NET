@@ -1,4 +1,9 @@
-# PostgreSQL y EF Core — preparación local
+# PostgreSQL y EF Core — referencia histórica
+
+> Esta guía documenta una etapa anterior y conserva versiones y comandos históricos.
+> Para requisitos y arranque vigentes consulta el [README](../README.es.md); para
+> pruebas aisladas consulta [POSTGRESQL_TESTS.md](POSTGRESQL_TESTS.md). No presupone
+> que exista una base local ni autoriza operaciones sobre una base existente.
 
 Los dos GET ya consultan PostgreSQL mediante EF Core; POST, PUT y DELETE siguen utilizando `List<Ticket>`.
 PostgreSQL 16 está funcionando y la base `helpdesk_db` y el usuario `helpdesk_user` ya existen según la configuración comunicada por el desarrollador. La herramienta local `dotnet-ef` 10.0.12 está instalada y `InitialCreate` fue aplicada por el desarrollador antes de migrar los GET. No se han creado tablas ni modificado datos desde esta tarea.
@@ -150,9 +155,6 @@ Los archivos generados tienen tres responsabilidades: `InitialCreate.cs` contien
 ## Fuentes oficiales
 
 - [Instalación de PostgreSQL en Ubuntu](https://www.postgresql.org/download/linux/ubuntu/).
-- [Paquete PostgreSQL 16 de Ubuntu noble](https://packages.ubuntu.com/noble/postgresql-16).
-- [Npgsql EF Core y dependencias de su versión](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/10.0.3).
-- [EF Core 10.0.12](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/10.0.12).
 - [DbContext e inyección de dependencias](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/).
 - [Secret Manager](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-10.0).
 - [Migraciones](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/).

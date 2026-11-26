@@ -1,5 +1,8 @@
 # Preparación de producción — 10.7.4
 
+El despliegue en Render está aplazado indefinidamente. La configuración se conserva
+como referencia avanzada; no hay una aplicación públicamente desplegada.
+
 No publica servicios ni ejecuta migraciones automáticamente. Una imagen contiene Angular
 22 compilado y API .NET 10, bajo un único origen y puerto HTTP interno 8080.
 
@@ -11,7 +14,10 @@ Para un release registrar commit, arquitectura, digest final y digests inmutable
 las tres imágenes base, pasados con `--build-arg NODE_IMAGE=...`, `SDK_IMAGE=...` y
 `RUNTIME_IMAGE=...`. Desde 10.7.5 los valores por defecto están fijados por digest y NuGet usa lockfile;
 actualizarlos deliberadamente al revisar parches. No garantiza reconstrucción idéntica
-byte a byte. No pasar secretos como build args ni incluirlos en el cliente.
+byte a byte. La etapa SDK usa 10.0.404 y el runtime ASP.NET 10.0.15; Docker no
+copia global.json, por lo que emplea esa banda del SDK dentro de la imagen. Ambos
+SDK (10.0.115 local y 10.0.404 en imagen) incluyen runtime 10.0.15. La etapa Node usa Node 24.22.2 en el digest fijado e
+instala npm 11.12.1, como CI. No pasar secretos como build args ni incluirlos en el cliente.
 
 ## Configuración por entorno
 
@@ -72,7 +78,7 @@ operativos son privados. No habilitar logging de cuerpos, tokens o SQL sensible.
    NOREPLICATION, NOBYPASSRLS; runtime no es miembro del propietario.
 2. Revocar CONNECT/TEMP de PUBLIC en esa base y conceder solo CONNECT a ambos roles.
    Runtime no debe ser propietario de base, esquema, tablas ni secuencias.
-3. Desde una estación/CI privada con SDK y dotnet-ef **10.0.12**, generar artefacto SQL:
+3. Desde una estación/CI privada con SDK 10.0.115 o parche compatible y dotnet-ef **10.0.15**, generar artefacto SQL:
    `dotnet ef migrations script --idempotent --project HelpDesk.Api -o /ruta/privada/migrations.sql`.
    Revisar el SQL y respaldar antes de aplicar. Configuración externa de diseño si se
    solicita; nunca usar credenciales habituales para preparar o validar artefactos.

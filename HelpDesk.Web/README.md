@@ -1,38 +1,42 @@
 # HelpDesk.Web
 
-Frontend de HelpDesk.NET, fases 10.1 a 10.3.2. Angular 22, TypeScript estricto, componentes standalone, Angular Router y SCSS. Sin bibliotecas visuales adicionales ni SSR.
+Frontend Angular standalone de HelpDesk.NET. Para requisitos, configuración de la API,
+base de datos, roles y arranque completo consulta el [README en español](../README.es.md)
+o el [README en inglés](../README.md).
 
 ## Desarrollo
 
-Node 24.15.0 y npm 11.12.1 utilizados durante la implementación. Desde este directorio:
+Node 24.15.0 y npm 11.12.1 son las versiones usadas en CI. Desde este directorio:
 
 ```bash
 npm ci
 npm start
 ```
 
-Abrir http://localhost:4200. Iniciar también la API desde la raíz del repositorio en otra terminal con `dotnet run --project HelpDesk.Api --launch-profile http` y su configuración externa habitual. No se requieren migraciones para el frontend.
+Abrir `http://localhost:4200` y arrancar también la API configurada externamente con
+`dotnet run --project HelpDesk.Api --launch-profile http` desde la raíz. El proxy
+`src/proxy.conf.json` dirige `/api/**` a `http://localhost:5085`; no se usa en el build
+de producción. Reiniciar el servidor de desarrollo si cambia el proxy.
 
-El proxy de `src/proxy.conf.json`, registrado en `angular.json`, dirige `/api/**` a http://localhost:5085. No contiene secretos y no se utiliza en el build desplegado. Reiniciar el servidor al cambiarlo.
+## Funcionalidades y estructura
 
-## Organización
+- `core/auth`: sesión JWT en memoria, interceptor y guards. Recargar pierde la sesión.
+- `core/demo` y `core/api`: estado demo y comprobación de disponibilidad de la API.
+- `features/auth`, `home` y `admin`: acceso, registro, sesión, inicio y administración.
+- `features/tickets`: listado con filtros y paginación, creación, detalle, comentarios,
+  historial y gestión según rol. La interfaz no ofrece eliminación de tickets.
+- `layout`, `shared` y `styles.scss`: navegación, componentes compartidos y estilos.
 
-- `src/app/layout`: estructura compartida, navegación y pie de página.
-- `src/app/features/home`: página de inicio y presentación del proyecto, cargadas bajo demanda.
-- `src/app/features/auth`: formularios y sesión; `core/auth` conserva servicio, interceptor y guards.
-- `src/app/features/tickets`: contrato, servicio HTTP, consulta URL, listado y tabla responsive; `create` y `detail` para creación y detalle.
-- `src/app/core/api`: consulta health tipada y validación de respuesta.
-- `src/styles.scss`: tokens visuales y reglas globales; estilos de componentes en su propia carpeta.
-
-La página consulta health al abrirse; el botón permite repetirla. Hay estados accesibles de carga, éxito y error. La petición expira a los ocho segundos y se cancela al destruir la página. No hay sondeo continuo ni acceso a datos de usuarios o tickets. Health solo confirma disponibilidad HTTP de la API.
+La API aplica los permisos; ocultar un control o restringir una ruta en Angular no es
+una garantía de seguridad. El modo demo es opcional y está desactivado por defecto.
 
 ## Validación
 
 ```bash
-npm run build
 npm test -- --watch=false
+npm run build -- --configuration production
 ```
 
-Las pruebas Vitest usan HTTP simulado: navegación, estados del panel, respuesta inválida, timeout, reintento y cancelación. No necesitan la API ni PostgreSQL.
-
-La fase 10.2 incluye `/login`, `/register` y `/session` con JWT solo en memoria, formularios reactivos, guard y cierre local de sesión. La recarga pierde el acceso; el backend conserva la autoridad de autorización. Las fases 10.3.1 y 10.3.2 incorporan `/tickets`, `/tickets/new` y `/tickets/:id`: listado, creación y detalle, sin edición, eliminación, asignación ni panel administrativo. El registro válido escribe una cuenta y el POST de creación escribe un ticket: comprobarlos solo contra una base aislada o un destino autorizado, según el README raíz. No se reintenta automáticamente una creación incierta. Las pruebas de autenticación y tickets usan HTTP simulado, nunca credenciales reales ni datos de desarrollo. El listado respeta los resultados autorizados por la API, sin filtrar permisos en el cliente. Consultar el [README del repositorio](../README.md) y la [arquitectura](../docs/ARCHITECTURE.md) para el contexto completo.
+Las pruebas Vitest utilizan HTTP simulado; no necesitan una API ni PostgreSQL. La
+última validación local pasó 431 pruebas. El recorrido real por roles y las condiciones
+de aislamiento se documentan en [PROGRESS.md](../docs/PROGRESS.md).

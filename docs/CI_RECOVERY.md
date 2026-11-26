@@ -9,7 +9,7 @@ Resultados locales e incidencias en PROGRESS.md.
 `.github/workflows/ci.yml` se activa con PR hacia main, push a main y workflow_dispatch.
 Un job Ubuntu 24.04 hospedado por GitHub ejecuta secuencialmente:
 
-1. Checkout sin credenciales persistentes. .NET SDK 10.0.114 (también en global.json),
+1. Checkout sin credenciales persistentes. .NET SDK 10.0.115 (mínimo en global.json, `latestPatch` dentro de 10.0.1xx),
    Node 24.15.0 y npm 11.12.1. No se instalan herramientas globales de EF para migrar.
 2. Diff y siete pruebas Python de guardias de recuperación, sin base.
 3. Restore NuGet `--locked-mode`, build Release, tests `Category!=PostgreSQL`.

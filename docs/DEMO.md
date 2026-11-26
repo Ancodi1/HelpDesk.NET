@@ -1,5 +1,8 @@
 # Demo de portfolio — fase 10.7.3
 
+El modo demo se conserva como preparación opcional. El despliegue en Render está
+aplazado indefinidamente y no existe una demo pública desplegada.
+
 Implementada el 6 de noviembre de 2026; desactivada por defecto. Se ha validado solo
 con PostgreSQL Docker aislado. No se ha publicado, configurado la base habitual ni
 creado credenciales permanentes de producción. No hay migración nueva.

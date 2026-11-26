@@ -2,6 +2,20 @@
 
 Estado actual: etapa 9.4 completada funcionalmente según la verificación manual confirmada por el usuario el 27 de octubre de 2026. Primer Admin creado mediante la CLI, login y acceso al directorio administrativo verificados, con tres usuarios y seis tickets conservados. El frontend de 10.2 añade login, registro y sesión en memoria, descritos al final. No existe recuperación permanente, envío de correos ni activación de cuentas anteriores. Los apartados de transición 9.1 y 9.2 son históricos; los permisos vigentes están en 9.3 y el procedimiento del primer Admin en 9.4. Suite completa confirmada por el usuario: 538 pruebas superadas, 0 fallidas (257 sin PostgreSQL y 281 con PostgreSQL). Resultados en PROGRESS.md.
 
+## Comportamiento actual: verificación y enumeración
+
+En login, `LoginPasswordVerifier` mantiene un hash ficticio válido por instancia de
+aplicación, generado con los parámetros actuales del hasher. Se verifica para cuentas
+inexistentes o sin credencial; su resultado nunca permite autenticar. Ante un hash no
+Base64 se ejecuta también la verificación ficticia. Se conserva 401 genérico y la
+cuota existente. Esta medida reduce diferencias evitables, pero no garantiza tiempos
+idénticos: los hashes históricos pueden tener parámetros distintos y un hash corrupto
+puede fallar de distintas formas.
+
+El registro conserva el 409 explícito para un correo existente. Por ello permite
+enumerar cuentas, también las aprovisionadas sin credencial. Cambiarlo requiere decidir
+un nuevo contrato y experiencia de registro; no se ha modificado en esta fase.
+
 ## Hash y salt
 
 Un hash de contraseña es una derivación costosa, verificable pero no descifrable. Una filtración de texto plano permitiría usar inmediatamente las contraseñas; un hash obliga a intentar adivinarlas. El salt aleatorio hace que contraseñas iguales tengan hashes distintos y evita tablas precalculadas compartidas. No es un secreto y se almacena dentro del formato del hash junto a sus parámetros.
